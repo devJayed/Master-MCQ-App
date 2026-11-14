@@ -11,6 +11,49 @@ const Question = require('../models/Question');
 
 const optionKeys = ['A', 'B', 'C', 'D'];
 const fixtureId = new mongoose.Types.ObjectId();
+
+test('attached filenames resolve in question, answer, stimulus, options and explanation in both languages', async (t) => {
+  mockImportStore(t);
+  const url =
+    'https://res.cloudinary.com/test-cloud/image/upload/v123/mcq-master/question-images/id.png';
+  const image = JSON.stringify([
+    { type: 'image', url: 'diagram.png', alt: 'Circuit', caption: 'Example' },
+  ]);
+  const row = importRow();
+  for (const language of ['BN', 'EN']) {
+    row[`Question ${language}`] = '';
+    row[`Explanation ${language}`] = '';
+    for (const field of [
+      'Question',
+      'Answer',
+      'Stimulus',
+      'Explanation',
+      ...optionKeys.map((key) => `Option ${key}`),
+    ])
+      row[`${field} Rich ${language}`] = image;
+  }
+  const preview = await validateImportRows(workbookBuffer(row), { 'diagram.png': url });
+  assert.deepEqual(preview.invalidRows, []);
+  const payload = preview.validRows[0].payload;
+  for (const language of ['bn', 'en']) {
+    for (const content of [
+      payload.questionContent,
+      payload.answerContent,
+      payload.stimulus.content,
+      payload.explanationContent,
+      ...payload.optionContent.map((option) => option.content),
+    ]) {
+      assert.deepEqual(content[language][0], {
+        type: 'image',
+        url,
+        alt: 'Circuit',
+        caption: 'Example',
+      });
+    }
+  }
+  const missing = await validateImportRows(workbookBuffer(row));
+  assert.match(missing.invalidRows[0].message, /attach.*diagram.png/);
+});
 function importRow() {
   const row = {
     Chapter: 'Chapter',

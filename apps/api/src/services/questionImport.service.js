@@ -66,7 +66,7 @@ const getHeaderValue = (row, aliases) => {
   return direct ? direct[1] : '';
 };
 
-const parseRichBlocks = (value, field) => {
+const parseRichBlocks = (value, field, imageMap = {}) => {
   if (value === undefined || value === null || String(value).trim() === '') return [];
   let blocks;
   try {
@@ -83,6 +83,16 @@ const parseRichBlocks = (value, field) => {
       throw new Error(`${position} must be an object.`);
     if (!RICH_BLOCK_TYPES.has(block.type))
       throw new Error(`${position} type must be text, code, math, image, or table.`);
+    if (block.type === 'image' && Object.hasOwn(imageMap, block.url))
+      block = { ...block, url: imageMap[block.url] };
+    if (
+      block.type === 'image' &&
+      /\.(?:jpe?g|png|webp)$/i.test(String(block.url || '')) &&
+      !/^https?:\/\//i.test(block.url)
+    )
+      throw new Error(
+        `${position}: attach the image file "${block.url}" with exactly this filename, or provide an HTTP/HTTPS image URL.`
+      );
     if (block.type === 'image' && !/^https?:\/\//i.test(String(block.url || '').trim()))
       throw new Error(`${position} requires an http or https image URL.`);
     if (block.type === 'table' && (!Array.isArray(block.rows) || !block.rows.length))
@@ -93,9 +103,9 @@ const parseRichBlocks = (value, field) => {
   });
 };
 
-const parseRichColumns = (rawRow) => {
+const parseRichColumns = (rawRow, imageMap) => {
   const read = (header) =>
-    parseRichBlocks(getHeaderValue(rawRow, [header, header.replace(/ /g, '_')]), header);
+    parseRichBlocks(getHeaderValue(rawRow, [header, header.replace(/ /g, '_')]), header, imageMap);
   return {
     questionContent: { bn: read('Question Rich BN'), en: read('Question Rich EN') },
     answerContent: { bn: read('Answer Rich BN'), en: read('Answer Rich EN') },
@@ -320,12 +330,12 @@ const normalizeImportRow = (rawRow, excelRowNumber) => {
   };
 };
 
-const validateQuestionRow = async (rawRow, excelRowNumber, syllabusIndex) => {
+const validateQuestionRow = async (rawRow, excelRowNumber, syllabusIndex, imageMap) => {
   const normalizedRow = normalizeImportRow(rawRow, excelRowNumber);
   const errors = [];
   let rich;
   try {
-    rich = parseRichColumns(rawRow);
+    rich = parseRichColumns(rawRow, imageMap);
   } catch (error) {
     errors.push(rowError(excelRowNumber, 'Rich content', error.message));
   }
@@ -554,7 +564,7 @@ const validateQuestionRow = async (rawRow, excelRowNumber, syllabusIndex) => {
   }
 };
 
-const validateImportRows = async (buffer) => {
+const validateImportRows = async (buffer, imageMap = {}) => {
   const rawRows = readQuestionRows(buffer);
   const syllabusIndex = await buildSyllabusIndex();
   const preview = { totalRows: rawRows.length, validRows: [], invalidRows: [] };
@@ -562,7 +572,7 @@ const validateImportRows = async (buffer) => {
   const duplicateMap = new Map();
   for (const [index, rawRow] of rawRows.entries()) {
     const excelRowNumber = index + 2;
-    const result = await validateQuestionRow(rawRow, excelRowNumber, syllabusIndex);
+    const result = await validateQuestionRow(rawRow, excelRowNumber, syllabusIndex, imageMap);
     if (!result.valid) {
       preview.invalidRows.push(...result.errors.map((error) => ({ ...error })));
       continue;
@@ -746,6 +756,10 @@ const buildQuestionImportTemplate = async () => {
       'Both Bangla and English question content are required. Rich Bangla is not auto-translated; supply English rich content or English plain text.',
     ],
     ['Draft rows', 'English question content may be omitted.'],
+    [
+      'Attached images',
+      'Attach JPEG/PNG/WebP files in the import panel (up to 30 files, 3 MB each). Use an exact filename in an image block URL, for example [{"type":"image","url":"diagram.png","alt":"Diagram"}]. Embedded spreadsheet images are not extracted. Existing HTTP/HTTPS image URLs remain supported.',
+    ],
   ];
   const instructionsSheet = XLSX.utils.aoa_to_sheet(instructionRows);
   instructionsSheet['!cols'] = [{ wch: 24 }, { wch: 110 }];

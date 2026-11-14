@@ -1,5 +1,8 @@
 const multer = require('multer');
 const XLSX = require('xlsx');
+const { createImageUpload } = require('../middleware/imageUpload');
+const { uploadQuestionImage, parseImportImageMap } = require('../services/questionImage.service');
+const rateLimit = require('../middleware/authRateLimit');
 const { buildBoardTag, getBoardShortName } = require('../services/boardTag.service');
 const {
   QUESTION_TYPES,
@@ -35,6 +38,25 @@ const upload = multer({
     callback(null, true);
   },
 });
+
+router.post(
+  '/images',
+  protect,
+  allow('teacher', 'moderator'),
+  rateLimit({ name: 'question-image', windowMs: 15 * 60 * 1000, max: 100 }),
+  createImageUpload('image'),
+  async (req, res) => {
+    try {
+      res.status(201).json({ data: await uploadQuestionImage(req.file.buffer) });
+    } catch (error) {
+      res
+        .status(error.status || 503)
+        .json({
+          message: error.status ? error.message : 'Image uploads are temporarily unavailable.',
+        });
+    }
+  }
+);
 
 router.get('/', async (req, res, next) => {
   try {
@@ -317,7 +339,13 @@ router.post(
   async (req, res, next) => {
     try {
       if (!req.file) return res.status(400).json({ message: 'Upload an Excel or CSV file first.' });
-      const preview = await validateImportRows(req.file.buffer);
+      let imageMap;
+      try {
+        imageMap = parseImportImageMap(req.body?.imageMap);
+      } catch (error) {
+        return res.status(400).json({ message: error.message });
+      }
+      const preview = await validateImportRows(req.file.buffer, imageMap);
       const invalidRows =
         preview.invalidRowCount ??
         new Set(preview.invalidRows.map((error) => Number(error.excelRowNumber))).size;

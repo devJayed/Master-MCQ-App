@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { API_URL } from '../lib/api';
+import { API_URL, api } from '../lib/api';
+import { uploadImportImages, validateImportImages } from '../lib/question-images.mjs';
 import { readImportResponse } from '../lib/import-response.mjs';
 import { useLanguage } from './LanguageProvider';
 
@@ -23,6 +24,9 @@ const number = (value, language) =>
 export default function ImportQuestionsPanel({ basePath = '/moderator/questions' }) {
   const { language } = useLanguage();
   const [file, setFile] = useState(null);
+  const [images, setImages] = useState([]);
+  const imageCache = useRef(new WeakMap());
+  const imageInput = useRef(null);
   const [preview, setPreview] = useState(null);
   const [message, setMessage] = useState('');
   const [messageTone, setMessageTone] = useState('info');
@@ -88,8 +92,20 @@ export default function ImportQuestionsPanel({ basePath = '/moderator/questions'
     setMessage('');
     setMessageTone('info');
     try {
+      const imageMap = await uploadImportImages(
+        images,
+        async (image) => {
+          setMessage(`Uploading image: ${image.name}`);
+          const body = new FormData();
+          body.append('image', image);
+          const result = await api('/questions/images', { method: 'POST', body });
+          return result.data.url;
+        },
+        imageCache.current
+      );
       const form = new FormData();
       form.append('file', file);
+      form.append('imageMap', JSON.stringify(imageMap));
       const response = await fetch(`${API_URL}/questions/import/validate`, {
         method: 'POST',
         body: form,
@@ -174,6 +190,9 @@ export default function ImportQuestionsPanel({ basePath = '/moderator/questions'
       });
       setPreview(null);
       setFile(null);
+      setImages([]);
+      imageCache.current = new WeakMap();
+      if (imageInput.current) imageInput.current.value = '';
       if (fileInput.current) fileInput.current.value = '';
       setMessage(
         text(language, 'প্রশ্নগুলো সফলভাবে ইমপোর্ট হয়েছে।', 'Questions imported successfully.')
@@ -277,6 +296,65 @@ export default function ImportQuestionsPanel({ basePath = '/moderator/questions'
             )}{' '}
             {text(language, 'ইমপোর্ট করুন', 'Import')}
           </button>
+        </div>
+
+        <div className="mt-5 grid gap-2 border-t border-base-300 pt-4">
+          <label htmlFor="import-images" className="text-sm font-semibold">
+            {text(language, 'সাথে ছবি দিন (ঐচ্ছিক)', 'Attach images (optional)')}
+          </label>
+          <input
+            id="import-images"
+            ref={imageInput}
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+            disabled={pending}
+            aria-describedby="import-images-help"
+            className="file-input file-input-bordered w-full max-w-lg"
+            onChange={(event) => {
+              if (actionPending.current) return;
+              setPreview(null);
+              setImportSummary(null);
+              const next = Array.from(event.target.files || []);
+              try {
+                validateImportImages(next);
+                setImages(next);
+                setMessage('');
+              } catch (error) {
+                event.target.value = '';
+                setImages([]);
+                setMessage(error.message);
+                setMessageTone('error');
+              }
+            }}
+          />
+          <div id="import-images-help" className="grid gap-1 text-xs text-base-content/65">
+            <p>
+              {text(
+                language,
+                'সর্বোচ্চ ৩০টি JPEG, PNG বা WebP ছবি, প্রতিটি সর্বোচ্চ ৩ MB। প্রতিটি ছবির আলাদা ফাইলের নাম থাকতে হবে।',
+                'Up to 30 JPEG, PNG or WebP images, 3 MB each. Filenames must be unique.'
+              )}
+            </p>
+            <p>
+              {text(
+                language,
+                'শিটের ইমেজ ব্লকে ছবির ফাইলের নাম দিন। উদাহরণ:',
+                'Use the attachment filename as the image block URL in a rich content cell. Example:'
+              )}
+            </p>
+            <code className="break-all">
+              {'[{"type":"image","url":"diagram.png","alt":"Diagram"}]'}
+            </code>
+            <p>
+              {text(
+                language,
+                'আগের HTTP/HTTPS ছবির URL ব্যবহার করা যাবে। শিটের ভেতরে বসানো ছবি বের করা হয় না; আলাদা ফাইল হিসেবে দিন।',
+                'Existing HTTP/HTTPS image URLs still work. Images embedded inside spreadsheets are not extracted; attach them as separate files.'
+              )}
+            </p>
+            {images.length > 0 && <p>{images.map((image) => image.name).join(', ')}</p>}
+          </div>
         </div>
 
         {message && (

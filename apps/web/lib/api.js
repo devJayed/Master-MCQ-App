@@ -20,13 +20,17 @@ const refreshSession = () => {
 };
 
 export async function api(path, options = {}) {
+  const headers = new Headers(options.headers);
+  if (typeof FormData !== 'undefined' && options.body instanceof FormData) {
+    // The browser adds the multipart boundary together with the content type.
+    headers.delete('Content-Type');
+  } else if (!headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
   const request = () =>
     fetch(`${API_URL}${path}`, {
       ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
+      headers,
       credentials: 'include',
       cache: 'no-store',
     });
@@ -46,6 +50,9 @@ export async function api(path, options = {}) {
     const refreshed = await refreshSession();
     if (refreshed.ok) response = await request();
   }
-  if (!response.ok) throw new Error((await response.json()).message || 'Something went wrong');
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    throw new Error(result?.message || 'The request failed. Please try again.');
+  }
   return response.status === 204 ? null : response.json();
 }

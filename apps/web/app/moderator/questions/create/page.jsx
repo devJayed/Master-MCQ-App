@@ -3,7 +3,8 @@
 import { ArrowLeft, Languages, WandSparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { QuestionImageUploads } from '../../../../components/QuestionImageUploads';
 import { useLanguage } from '../../../../components/LanguageProvider';
 import { api } from '../../../../lib/api';
 import RichContentEditor from '../../../../components/RichContentEditor';
@@ -123,6 +124,19 @@ export function QuestionEditor({ questionId, basePath = '/moderator/questions' }
   const [message, setMessage] = useState('');
   const [messageTone, setMessageTone] = useState('error');
   const [tagsInput, setTagsInput] = useState('');
+  const pendingUploads = useRef(0);
+  const [uploadCount, setUploadCount] = useState(0);
+  const imageUploads = {
+    disabled: busy,
+    start: () => {
+      pendingUploads.current += 1;
+      setUploadCount(pendingUploads.current);
+    },
+    end: () => {
+      pendingUploads.current = Math.max(0, pendingUploads.current - 1);
+      setUploadCount(pendingUploads.current);
+    },
+  };
 
   useEffect(() => {
     api('/chapters')
@@ -213,6 +227,10 @@ export function QuestionEditor({ questionId, basePath = '/moderator/questions' }
     setForm((current) => ({ ...current, chapterId, topicId: '', subtopicId: '' }));
   const changeTopic = (topicId) => setForm((current) => ({ ...current, topicId, subtopicId: '' }));
   const generate = async (targets) => {
+    if (pendingUploads.current) {
+      setMessage('Wait for image uploads to finish before generating English.');
+      return;
+    }
     setBusy(true);
     setMessage('');
     setMessageTone('error');
@@ -246,6 +264,10 @@ export function QuestionEditor({ questionId, basePath = '/moderator/questions' }
   const submit = async (status) => {
     setMessage('');
     setMessageTone('error');
+    if (pendingUploads.current) {
+      setMessage('Wait for image uploads to finish before saving the question.');
+      return;
+    }
     for (const languageKey of ['bn', 'en']) {
       const hasPlain = Boolean(form.question?.[languageKey]?.trim());
       const hasRich = hasRichLanguage(form.questionContent, languageKey);
@@ -313,7 +335,7 @@ export function QuestionEditor({ questionId, basePath = '/moderator/questions' }
     '';
   const localName = (item) => local(item?.name) || '—';
 
-  return (
+  const content = (
     <main className="mx-auto max-w-6xl p-5 md:p-10">
       <Link href={basePath} className="btn btn-ghost btn-sm mb-4 -ml-3">
         <ArrowLeft size={16} />
@@ -760,11 +782,16 @@ export function QuestionEditor({ questionId, basePath = '/moderator/questions' }
                 </p>
               )}
               <div className="divider" />
-              <button disabled={busy} className="btn btn-outline" type="submit">
+              {uploadCount > 0 && (
+                <p role="status" className="text-sm text-primary">
+                  Uploading images… Wait before saving.
+                </p>
+              )}
+              <button disabled={busy || uploadCount > 0} className="btn btn-outline" type="submit">
                 {text(language, 'খসড়া সংরক্ষণ করুন', 'Save draft')}
               </button>
               <button
-                disabled={busy}
+                disabled={busy || uploadCount > 0}
                 onClick={() => submit('published')}
                 className="btn btn-primary"
                 type="button"
@@ -780,6 +807,9 @@ export function QuestionEditor({ questionId, basePath = '/moderator/questions' }
         </aside>
       </form>
     </main>
+  );
+  return (
+    <QuestionImageUploads.Provider value={imageUploads}>{content}</QuestionImageUploads.Provider>
   );
 }
 
