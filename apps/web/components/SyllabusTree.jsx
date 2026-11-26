@@ -9,29 +9,27 @@ import {
   Play,
   RefreshCw,
 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useLanguage } from './LanguageProvider';
+import ExamModeDialog from './ExamModeDialog';
 import SyllabusQuestionsDialog from './SyllabusQuestionsDialog';
 
 const content = {
   en: {
     eyebrow: 'HSC ICT · QUESTION MAP',
     title: 'Syllabus',
-    subtitle: 'Browse questions or choose Start exam for any chapter, topic, or subtopic.',
+    subtitle: 'Browse the syllabus and select Start exam to choose how you want to study.',
     questions: 'questions',
     question: 'question',
     start: 'Start exam',
-    confirm: 'Do you want to start an exam?',
-    cancel: 'Cancel',
     view: 'View questions',
     none: 'No questions yet',
     empty: 'No active syllabus content is available yet.',
     error: 'The syllabus could not be loaded. Please try again.',
     retry: 'Try again',
     loading: 'Loading syllabus and question availability...',
-    hint: 'Click the question count to browse questions, or Start exam to confirm and begin.',
+    hint: 'Select the question count to browse questions.',
     topics: 'topics',
     topic: 'topic',
     expandChapter: 'Expand chapter',
@@ -44,20 +42,17 @@ const content = {
   bn: {
     eyebrow: 'এইচএসসি আইসিটি · প্রশ্ন মানচিত্র',
     title: 'সিলেবাস',
-    subtitle:
-      'প্রতিটি অধ্যায়, টপিক ও সাবটপিকের প্রশ্ন দেখুন অথবা স্টার্ট এক্সাম বাটন থেকে পরীক্ষা শুরু করুন।',
+    subtitle: 'সিলেবাস দেখুন এবং মোড বেছে নিতে স্টার্ট এক্সাম বাটনে চাপ দিন।',
     questions: 'টি প্রশ্ন',
     question: 'টি প্রশ্ন',
     start: 'স্টার্ট এক্সাম',
-    confirm: 'আপনি কি এক্সাম শুরু করতে চান?',
-    cancel: 'বাতিল',
     view: 'প্রশ্ন দেখুন',
     none: 'এখনও প্রশ্ন নেই',
     empty: 'এখনও কোনো সক্রিয় সিলেবাস পাওয়া যায়নি।',
     error: 'সিলেবাস লোড করা যায়নি। আবার চেষ্টা করুন।',
     retry: 'আবার চেষ্টা করুন',
     loading: 'সিলেবাস ও প্রশ্নের তথ্য লোড হচ্ছে...',
-    hint: 'প্রশ্ন দেখতে প্রশ্নসংখ্যার বাটনে অথবা পরীক্ষা শুরুর অনুমতি দিতে স্টার্ট এক্সাম বাটনে ক্লিক করুন।',
+    hint: 'প্রশ্ন দেখতে প্রশ্নসংখ্যার বাটনে চাপ দিন।',
     topics: 'টি টপিক',
     topic: 'টি টপিক',
     expandChapter: 'অধ্যায় খুলুন',
@@ -97,6 +92,7 @@ function SectionActions({ type, item, copy, language, label, onView, onStart }) 
         type="button"
         disabled={!count}
         onClick={() => onStart({ type, item })}
+        aria-haspopup="dialog"
         aria-label={`${copy.start}: ${label}`}
         className="btn btn-primary btn-xs min-h-8 whitespace-nowrap"
       >
@@ -115,8 +111,6 @@ function SectionName({ item, children, className = '' }) {
 }
 
 export default function SyllabusTree() {
-  const router = useRouter();
-  const confirmRef = useRef(null);
   const [examSection, setExamSection] = useState(null);
   const [questionSection, setQuestionSection] = useState(null);
   const { language } = useLanguage();
@@ -125,12 +119,6 @@ export default function SyllabusTree() {
   const [expanded, setExpanded] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    const dialog = confirmRef.current;
-    if (examSection && !dialog.open) dialog.showModal();
-    if (!examSection && dialog.open) dialog.close();
-  }, [examSection]);
 
   const load = () => {
     setLoading(true);
@@ -327,50 +315,17 @@ export default function SyllabusTree() {
         onClose={() => setQuestionSection(null)}
         language={language}
       />
-      <dialog
-        ref={confirmRef}
-        className="modal"
-        aria-labelledby="syllabus-exam-confirm-title"
-        aria-describedby="syllabus-exam-confirm-section"
-        onCancel={() => setExamSection(null)}
+      <ExamModeDialog
+        selection={
+          examSection && {
+            examHref: examHref(examSection.type, examSection.item),
+            label: label(examSection.item),
+            [examSection.type + 'Id']: examSection.item._id,
+          }
+        }
+        tree={tree}
         onClose={() => setExamSection(null)}
-      >
-        <div className="modal-box">
-          <h2 id="syllabus-exam-confirm-title" className="text-lg font-bold">
-            {copy.confirm}
-          </h2>
-          <p
-            id="syllabus-exam-confirm-section"
-            className="mt-3 break-words text-sm text-base-content/65"
-          >
-            {examSection ? label(examSection.item) : ''}
-          </p>
-          <div className="modal-action">
-            <button
-              type="button"
-              autoFocus
-              className="btn btn-ghost"
-              onClick={() => setExamSection(null)}
-            >
-              {copy.cancel}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!examSection}
-              onClick={() => {
-                if (!examSection) return;
-                const href = examHref(examSection.type, examSection.item);
-                setExamSection(null);
-                router.push(href);
-              }}
-            >
-              <Play size={16} aria-hidden="true" />
-              {copy.start}
-            </button>
-          </div>
-        </div>
-      </dialog>
+      />
     </main>
   );
 }

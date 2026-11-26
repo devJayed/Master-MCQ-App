@@ -10,6 +10,7 @@ import {
   Timer,
 } from 'lucide-react';
 import Link from 'next/link';
+import { ExamLaunchButton } from '../../../components/ExamModeDialog';
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../../../components/LanguageProvider';
 import { ListSkeleton } from '../../../components/Skeletons';
@@ -126,18 +127,25 @@ export default function Practice() {
             )}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
+            <ExamLaunchButton
               className="btn btn-primary"
               href="/student/test?mode=quick&count=10&secondsPerQuestion=60"
             >
               {copy(language, 'দ্রুত পরীক্ষা শুরু করুন', 'Start quick test')}{' '}
               <ArrowRight size={16} />
-            </Link>
+            </ExamLaunchButton>
             <Link
               className="btn btn-outline border-white/30 text-white hover:border-white"
               href="/student/create-test"
             >
               {copy(language, 'কাস্টম পরীক্ষা তৈরি করুন', 'Build custom exam')}
+            </Link>
+            <Link
+              className="btn btn-outline border-white/30 text-white hover:border-white"
+              href="/student/syllabus"
+            >
+              <BookOpen size={16} aria-hidden="true" />
+              {copy(language, 'শিখুন ও অনুশীলন করুন', 'Learn & Practice')}
             </Link>
           </div>
         </div>
@@ -152,33 +160,36 @@ export default function Practice() {
           {copy(language, 'আপনি কীভাবে অনুশীলন করতে চান?', 'How would you like to practice?')}
         </h2>
         <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {modes.map(({ icon: Icon, title, detail, action, href, featured }) => (
-            <Link
-              key={title[1]}
-              href={href}
-              className={`group card border transition duration-200 hover:-translate-y-1 hover:shadow-lg ${featured ? 'border-primary bg-primary text-primary-content' : 'border-base-300 bg-base-100 hover:border-primary'}`}
-            >
-              <div className="card-body p-5">
-                <span
-                  className={`grid size-11 place-items-center rounded-box ${featured ? 'bg-white/15' : 'bg-primary/10 text-primary'}`}
-                >
-                  <Icon size={21} />
-                </span>
-                <div className="mt-3">
-                  <h3 className="font-display text-xl font-bold">{copy(language, ...title)}</h3>
-                  <p
-                    className={`mt-2 text-xs leading-5 ${featured ? 'text-white/75' : 'text-base-content/60'}`}
+          {modes.map(({ icon: Icon, title, detail, action, href, featured }) => {
+            const Action = featured ? ExamLaunchButton : Link;
+            return (
+              <Action
+                key={title[1]}
+                href={href}
+                className={`group card border transition duration-200 hover:-translate-y-1 hover:shadow-lg ${featured ? 'border-primary bg-primary text-primary-content' : 'border-base-300 bg-base-100 hover:border-primary'}`}
+              >
+                <div className="card-body p-5">
+                  <span
+                    className={`grid size-11 place-items-center rounded-box ${featured ? 'bg-white/15' : 'bg-primary/10 text-primary'}`}
                   >
-                    {copy(language, ...detail)}
-                  </p>
+                    <Icon size={21} />
+                  </span>
+                  <div className="mt-3">
+                    <h3 className="font-display text-xl font-bold">{copy(language, ...title)}</h3>
+                    <p
+                      className={`mt-2 text-xs leading-5 ${featured ? 'text-white/75' : 'text-base-content/60'}`}
+                    >
+                      {copy(language, ...detail)}
+                    </p>
+                  </div>
+                  <span className="mt-auto flex items-center gap-1 text-xs font-bold">
+                    {copy(language, ...action)}{' '}
+                    <ArrowRight size={14} className="transition group-hover:translate-x-1" />
+                  </span>
                 </div>
-                <span className="mt-auto flex items-center gap-1 text-xs font-bold">
-                  {copy(language, ...action)}{' '}
-                  <ArrowRight size={14} className="transition group-hover:translate-x-1" />
-                </span>
-              </div>
-            </Link>
-          ))}
+              </Action>
+            );
+          })}
         </div>
       </section>
 
@@ -202,7 +213,11 @@ export default function Practice() {
         </div>
 
         {loading ? (
-          <ListSkeleton count={3} rowClassName="h-44" className="mt-5 grid gap-4 space-y-0 sm:grid-cols-2 lg:grid-cols-3" />
+          <ListSkeleton
+            count={3}
+            rowClassName="h-44"
+            className="mt-5 grid gap-4 space-y-0 sm:grid-cols-2 lg:grid-cols-3"
+          />
         ) : loadError ? (
           <div className="alert alert-error mt-5 text-sm" role="alert">
             <span className="flex-1">{loadError}</span>
@@ -250,13 +265,13 @@ export default function Practice() {
                 </div>
               );
               return available ? (
-                <Link
+                <ExamLaunchButton
                   key={chapter._id}
                   href={`/student/test?mode=chapter&chapterId=${chapter._id}&count=${count}&secondsPerQuestion=60`}
                   className="card border border-base-300 bg-base-100 transition hover:-translate-y-1 hover:border-primary hover:shadow-md"
                 >
                   {content}
-                </Link>
+                </ExamLaunchButton>
               ) : (
                 <article
                   key={chapter._id}
@@ -311,12 +326,12 @@ export default function Practice() {
               )}
             </p>
           </div>
-          <Link
+          <ExamLaunchButton
             href={`/student/test?mode=chapter&chapterId=${recommended._id}&count=${recommendedCount}&secondsPerQuestion=60`}
             className="btn btn-primary shrink-0"
           >
             {copy(language, 'পরীক্ষা শুরু করুন', 'Start exam')} <ArrowRight size={16} />
-          </Link>
+          </ExamLaunchButton>
         </section>
       )}
     </main>

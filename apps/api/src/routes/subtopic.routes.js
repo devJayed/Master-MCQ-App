@@ -4,6 +4,7 @@ const Topic = require('../models/Topic');
 const Subtopic = require('../models/Subtopic');
 const Question = require('../models/Question');
 const { createSubtopic } = require('../services/subtopic.service');
+const { reorderSubtopics } = require('../services/subtopicOrder.service');
 const { protect, allow } = require('../middleware/auth');
 const staff = [protect, allow('teacher', 'moderator')];
 
@@ -37,30 +38,10 @@ router.post('/', ...staff, async (req, res, next) => {
 
 router.patch('/reorder', ...staff, async (req, res, next) => {
   try {
-    const items = req.body.items || [];
-    if (!items.length) return res.status(400).json({ message: 'Provide subtopic order items.' });
-    const subtopics = await Subtopic.find({ _id: { $in: items.map((item) => item.id) } }).select(
-      'topicId'
-    );
-    if (
-      subtopics.length !== items.length ||
-      new Set(subtopics.map((subtopic) => String(subtopic.topicId))).size !== 1
-    )
-      return res.status(400).json({ message: 'Subtopics must belong to the same topic.' });
-    await Subtopic.bulkWrite(
-      items.map((item, index) => ({
-        updateOne: { filter: { _id: item.id }, update: { order: -(index + 1) } },
-      }))
-    );
-    await Subtopic.bulkWrite(
-      items.map((item) => ({
-        updateOne: { filter: { _id: item.id }, update: { order: item.order } },
-      }))
-    );
-    res.json({
-      data: await Subtopic.find({ topicId: subtopics[0].topicId, isActive: true }).sort('order'),
-    });
+    res.json({ data: await reorderSubtopics(req.body.items) });
   } catch (error) {
+    if (error.statusCode === 400 || error.statusCode === 409)
+      return res.status(error.statusCode).json({ message: error.message });
     next(error);
   }
 });

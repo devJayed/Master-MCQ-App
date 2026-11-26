@@ -4,9 +4,24 @@ MERN-style monorepo: a Next.js React client in `apps/web` and an Express + Mongo
 
 ## Run locally
 
-1. Copy `apps/api/.env.example` to `apps/api/.env` and set the database, JWT, and SMTP values. For Gmail, create a Google App Password and use it as `SMTP_PASS`; never commit this file.
-2. Run `npm install` from the repository root.
-3. Run `npm run dev`.
+1. Run `npm install` from the repository root.
+2. Run `npm run setup`. This creates `apps/api/.env` with a random JWT secret and `apps/web/.env`, preserving existing files.
+3. Start a local MongoDB instance on port 27017, or set `MONGODB_URI` in `apps/api/.env` to your MongoDB connection string.
+4. Run `npm run dev`.
+
+On Windows PowerShell, if `npm` fails with "npm.ps1 cannot be loaded because running scripts is disabled", use `npm.cmd` for each command:
+
+```powershell
+npm.cmd install
+npm.cmd run setup
+npm.cmd run dev
+```
+
+This uses npm's Windows command launcher without changing PowerShell execution policy. Run commands from the repository root so npm can resolve both workspaces.
+
+MongoDB must be reachable before the API starts. Email features additionally require SMTP settings in `apps/api/.env`. For Gmail, create a Google App Password and use it as `SMTP_PASS`; never commit environment files. The default setup leaves email verification disabled for local development.
+
+To run a production build locally, run `npm run build` followed by `npm start` (use `npm.cmd` in PowerShell as above).
 
 The web app runs at `http://localhost:3000`; the API runs at `http://localhost:5000`.
 

@@ -1,8 +1,8 @@
 'use client';
 
 import { Eye, Filter, Play, RotateCcw, X } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import ExamModeDialog from '../../../components/ExamModeDialog';
 import { useLanguage } from '../../../components/LanguageProvider';
 import { api } from '../../../lib/api';
 
@@ -40,7 +40,7 @@ const number = (value, language) =>
   Number(value || 0).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US');
 
 export default function CreateTest() {
-  const router = useRouter();
+  const [modeSelection, setModeSelection] = useState(null);
   const { language } = useLanguage();
   const [chapters, setChapters] = useState([]);
   const [topics, setTopics] = useState([]);
@@ -190,7 +190,13 @@ export default function CreateTest() {
     params.set('count', String(count));
     params.set('minutes', String(Number(secondsPerQuestion) / 60));
     params.set('secondsPerQuestion', String(secondsPerQuestion));
-    router.push(`/student/test?${params.toString()}`);
+    setModeSelection({
+      examHref: `/student/test?${params.toString()}`,
+      chapterId,
+      topicId,
+      subtopicId,
+      customExam: true,
+    });
   };
 
   const questionCount = Number(count);
@@ -619,10 +625,11 @@ export default function CreateTest() {
             <button
               type="button"
               onClick={startTest}
+              aria-haspopup="dialog"
               disabled={!canStart}
               className="btn btn-primary mt-5 w-full"
             >
-              <Play size={16} /> {text(language, 'Start exam', 'পরীক্ষা শুরু করুন')}
+              <Play size={16} /> {text(language, 'Choose a mode', 'স্টার্ট এক্সাম')}
             </button>
             {!canStart && (
               <p className="text-center text-xs text-warning">
@@ -724,6 +731,7 @@ export default function CreateTest() {
           </section>
         </div>
       )}
+      <ExamModeDialog selection={modeSelection} onClose={() => setModeSelection(null)} />
     </main>
   );
 }

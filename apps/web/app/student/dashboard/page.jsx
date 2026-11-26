@@ -13,6 +13,7 @@ import {
   Target,
 } from 'lucide-react';
 import Link from 'next/link';
+import { ExamLaunchButton } from '../../../components/ExamModeDialog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../../components/AuthProvider';
 import { useLanguage } from '../../../components/LanguageProvider';
@@ -311,12 +312,18 @@ function DashboardContent() {
             {user ? copy.heroBody : copy.guestHeroBody}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              className="btn btn-primary"
-              href={user ? '/student/practice' : '/student/test?mode=quick&count=10&secondsPerQuestion=60'}
-            >
-              {user ? copy.start : copy.guestStart} <ArrowRight size={16} />
-            </Link>
+            {user ? (
+              <Link className="btn btn-primary" href="/student/practice">
+                {copy.start} <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <ExamLaunchButton
+                className="btn btn-primary"
+                href="/student/test?mode=quick&count=10&secondsPerQuestion=60"
+              >
+                {copy.guestStart} <ArrowRight size={16} />
+              </ExamLaunchButton>
+            )}
             {user ? (
               <Link
                 className="btn btn-outline border-white/30 text-white hover:border-white"
@@ -441,22 +448,22 @@ function DashboardContent() {
                     : ''}
                 </p>
               </div>
-              <Link
+              <ExamLaunchButton
                 className="btn btn-primary shrink-0"
                 href={`/student/test?mode=chapter&chapterId=${recommendation.chapter._id}&count=${Math.min(20, recommendation.chapter.questionCount)}&secondsPerQuestion=60`}
               >
                 {copy.startTest} <ArrowRight size={15} />
-              </Link>
+              </ExamLaunchButton>
             </div>
           ) : (
             <div className="mt-5 rounded-box border border-dashed border-base-300 p-6 text-sm text-base-content/60">
               {copy.noRecommendation}
-              <Link
+              <ExamLaunchButton
                 href="/student/test?mode=quick&count=10&secondsPerQuestion=60"
                 className="mt-4 flex w-fit items-center gap-1 font-bold text-primary"
               >
                 {copy.quick} <ArrowRight size={14} />
-              </Link>
+              </ExamLaunchButton>
             </div>
           )}
         </section>
@@ -503,10 +510,10 @@ function DashboardContent() {
         {featured.length ? (
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {featured.map((chapter) => (
-              <Link
+              <ExamLaunchButton
                 key={chapter._id}
                 href={`/student/test?mode=chapter&chapterId=${chapter._id}&count=${Math.min(20, chapter.questionCount)}&secondsPerQuestion=60`}
-                className="group rounded-box border border-base-300 bg-base-100 p-5 transition hover:-translate-y-1 hover:border-primary hover:shadow-md"
+                className="group rounded-box border border-base-300 bg-base-100 p-5 text-left transition hover:-translate-y-1 hover:border-primary hover:shadow-md"
               >
                 <div className="flex items-start justify-between">
                   <span className="grid size-10 place-items-center rounded-full bg-primary/10 font-display font-bold text-primary">
@@ -523,7 +530,7 @@ function DashboardContent() {
                 <p className="mt-1 text-xs text-base-content/50">
                   {number(chapter.questionCount, language)} {copy.available}
                 </p>
-              </Link>
+              </ExamLaunchButton>
             ))}
           </div>
         ) : (

@@ -5,6 +5,7 @@
     "apps/*"
   ],
   "scripts": {
+    "setup": "node scripts/setup.cjs",
     "dev": "concurrently \"npm run dev -w @jayed/web\" \"npm run dev -w @jayed/api\"",
     "build": "npm run build -w @jayed/web",
     "start": "concurrently \"npm run start -w @jayed/web\" \"npm run start -w @jayed/api\"",
