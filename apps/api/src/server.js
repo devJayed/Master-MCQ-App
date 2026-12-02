@@ -1,4 +1,3 @@
-require('dotenv').config();
 const app = require('./app'),
   connectDb = require('./config/db');
 const port = process.env.PORT || 5000;

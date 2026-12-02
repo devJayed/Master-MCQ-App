@@ -5,7 +5,10 @@ function configureCloudinary() {
   const api_key = process.env.CLOUDINARY_API_KEY?.trim();
   const api_secret = process.env.CLOUDINARY_API_SECRET?.trim();
   if (!cloud_name || !api_key || !api_secret) {
-    throw new Error('Image uploads are temporarily unavailable.');
+    throw Object.assign(
+      new Error('Image uploads require Cloudinary credentials in the API environment.'),
+      { status: 503 }
+    );
   }
   cloudinary.config({ cloud_name, api_key, api_secret, secure: true });
 }

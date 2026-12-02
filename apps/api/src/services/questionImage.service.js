@@ -3,11 +3,7 @@ const { v2: cloudinary } = require('cloudinary');
 const { configureCloudinary, removeImage } = require('./cloudinaryImage.service');
 
 async function uploadQuestionImage(buffer) {
-  try {
-    configureCloudinary();
-  } catch {
-    throw Object.assign(new Error('Image uploads are temporarily unavailable.'), { status: 503 });
-  }
+  configureCloudinary();
   const publicId = `mcq-master/question-images/${crypto.randomUUID()}`;
   try {
     const result = await new Promise((resolve, reject) => {
@@ -28,7 +24,13 @@ async function uploadQuestionImage(buffer) {
     if (result?.public_id !== publicId || !isQuestionImageUrl(result?.secure_url))
       throw new Error('Invalid upload result');
     return { url: result.secure_url, publicId };
-  } catch {
+  } catch (error) {
+    if (error?.http_code === 401) {
+      throw Object.assign(
+        new Error('Cloudinary rejected the API credentials. Ask an administrator to update them.'),
+        { status: 503 }
+      );
+    }
     await removeImage(publicId);
     throw Object.assign(
       new Error('Could not upload the image. Please try another image or try again later.'),

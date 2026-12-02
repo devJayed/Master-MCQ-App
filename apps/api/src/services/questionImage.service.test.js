@@ -60,11 +60,31 @@ test('provider errors and cleanup errors are sanitized', async (t) => {
   assert.match(removed, /^mcq-master\/question-images\//);
 });
 
+test('rejected Cloudinary credentials return a sanitized configuration error', async (t) => {
+  environment(t);
+  t.mock.method(cloudinary, 'config', () => ({}));
+  const destroy = t.mock.method(cloudinary.uploader, 'destroy', async () => assert.fail());
+  t.mock.method(cloudinary.uploader, 'upload_stream', (_, callback) => {
+    const stream = new PassThrough();
+    stream.resume();
+    stream.on('finish', () => callback({ http_code: 401, message: 'private-secret' }));
+    return stream;
+  });
+  await assert.rejects(uploadQuestionImage(Buffer.from('test')), {
+    status: 503,
+    message: 'Cloudinary rejected the API credentials. Ask an administrator to update them.',
+  });
+  assert.equal(destroy.mock.callCount(), 0);
+});
+
 test('missing configuration fails safely before upload', async (t) => {
   environment(t);
   delete process.env.CLOUDINARY_API_SECRET;
   const upload = t.mock.method(cloudinary.uploader, 'upload_stream', () => assert.fail());
-  await assert.rejects(uploadQuestionImage(Buffer.from('test')), { status: 503 });
+  await assert.rejects(uploadQuestionImage(Buffer.from('test')), {
+    status: 503,
+    message: 'Image uploads require Cloudinary credentials in the API environment.',
+  });
   assert.equal(upload.mock.callCount(), 0);
 });
 
