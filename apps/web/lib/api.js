@@ -52,7 +52,9 @@ export async function api(path, options = {}) {
   }
   if (!response.ok) {
     const result = await response.json().catch(() => null);
-    throw new Error(result?.message || 'The request failed. Please try again.');
+    throw Object.assign(new Error(result?.message || 'The request failed. Please try again.'), {
+      status: response.status,
+    });
   }
   return response.status === 204 ? null : response.json();
 }

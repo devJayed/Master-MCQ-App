@@ -51,7 +51,10 @@ function parseWorkbook(req, res, next) {
 }
 
 function publishedQuestions(paper) {
-  return paper.questions.filter(({ status }) => status === undefined || status === 'published');
+  if (!Array.isArray(paper.questions)) return [];
+  return paper.questions.filter(
+    (question) => question && (question.status === undefined || question.status === 'published')
+  );
 }
 
 function withVisibleQuestions(paper, questions) {
@@ -95,7 +98,7 @@ router.get('/', protect, allowReaders, async (req, res, next) => {
       visiblePapers.push({ _id, year, board });
       addFilter(year, board);
       for (const question of visible) {
-        for (const tag of question.tags || []) {
+        for (const tag of Array.isArray(question.tags) ? question.tags : []) {
           const target = readBoardYearTag(tag);
           if (target && tag !== boardYearTag(board, year)) addFilter(target.year, target.board);
         }

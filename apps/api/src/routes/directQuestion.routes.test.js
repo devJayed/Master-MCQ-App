@@ -237,7 +237,7 @@ test('student filtering includes cross-paper tags and hides draft and archived d
     year: 2025,
     stimuli: [{ id: 'visible' }, { id: 'hidden' }],
     questions: [
-      { number: 2, status: 'published', tags: ["RB'25", "DB'24"], stimulusId: 'visible' },
+      { number: 2, status: 'published', tags: ["RB'25", "DB'24", null], stimulusId: 'visible' },
       { number: 3, status: 'draft', tags: ["DB'24", "MadB'22"], stimulusId: 'hidden' },
       { number: 4, status: 'archived', tags: ["DB'24"] },
     ],
@@ -252,7 +252,7 @@ test('student filtering includes cross-paper tags and hides draft and archived d
   const query = {
     select: () => query,
     sort: () => query,
-    lean: async () => [source, older],
+    lean: async () => [source, older, { _id: 'incomplete', year: 2023, board: 'dhaka' }],
   };
   const find = t.mock.method(DirectQuestionPaper, 'find', () => query);
   const detailQuery = { select: () => detailQuery, lean: async () => source };

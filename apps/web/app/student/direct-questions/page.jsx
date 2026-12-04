@@ -1,6 +1,7 @@
 'use client';
 
 import { BookOpen, Play, RefreshCw, X } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { DirectQuestionPaper, directBoardLabel } from '../../../components/DirectQuestionPaper';
 import DirectQuestionSession from '../../../components/DirectQuestionSession';
@@ -27,13 +28,32 @@ const compareBoards = (a, b) =>
   (boardRank.get(a) ?? boardOrder.length) - (boardRank.get(b) ?? boardOrder.length) ||
   directBoardLabel(a).localeCompare(directBoardLabel(b), 'bn-BD');
 
-function LoadError({ message, retry }) {
+function LoadError({ message, error, retry }) {
+  const status = error.status;
+  const signIn = status === 401;
+  const detail = signIn
+    ? 'আপনার সেশন যাচাই করা যায়নি। আবার লগইন করুন।'
+    : error instanceof TypeError
+      ? 'সার্ভারের সঙ্গে সংযোগ করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'
+      : status === 403
+        ? 'আপনার অ্যাকাউন্ট থেকে এই প্রশ্নপত্র দেখা যাচ্ছে না।'
+        : message;
+
   return (
     <div className="alert alert-error mt-7 flex flex-wrap justify-between" role="alert">
-      <p>{message}</p>
-      <button type="button" className="btn btn-sm" onClick={retry}>
-        <RefreshCw size={14} aria-hidden="true" /> আবার চেষ্টা করুন
-      </button>
+      <p>
+        {detail}
+        {status && !signIn ? ` (HTTP ${status})` : ''}
+      </p>
+      {signIn ? (
+        <Link href="/login?next=%2Fstudent%2Fdirect-questions" className="btn btn-sm">
+          লগইন করুন
+        </Link>
+      ) : (
+        <button type="button" className="btn btn-sm" onClick={retry}>
+          <RefreshCw size={14} aria-hidden="true" /> আবার চেষ্টা করুন
+        </button>
+      )}
     </div>
   );
 }
@@ -127,8 +147,8 @@ function QuestionPaperView({ year, board, view, setView, mode, setMode, locked }
       .then(({ papers }) => {
         if (!controller.signal.aborted) setRequest({ papers, failed: false });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setRequest({ papers: null, failed: true });
+      .catch((error) => {
+        if (!controller.signal.aborted) setRequest({ papers: null, failed: error });
       });
     return () => controller.abort();
   }, [year, board, attempt, view, request.papers, request.failed]);
@@ -198,6 +218,7 @@ function QuestionPaperView({ year, board, view, setView, mode, setMode, locked }
       {view && request.failed && (
         <LoadError
           message="প্রশ্ন লোড করা যায়নি।"
+          error={request.failed}
           retry={() => {
             setRequest({ papers: null, failed: false });
             setAttempt((value) => value + 1);
@@ -250,8 +271,8 @@ function DirectQuestions() {
       .then(({ filters }) => {
         if (!controller.signal.aborted) setCatalog({ filters, failed: false });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setCatalog({ filters: null, failed: true });
+      .catch((error) => {
+        if (!controller.signal.aborted) setCatalog({ filters: null, failed: error });
       });
     return () => controller.abort();
   }, [attempt]);
@@ -284,6 +305,7 @@ function DirectQuestions() {
       {catalog.failed ? (
         <LoadError
           message="প্রশ্নপত্রের তালিকা লোড করা যায়নি।"
+          error={catalog.failed}
           retry={() => {
             setCatalog({ filters: null, failed: false });
             setAttempt((count) => count + 1);

@@ -36,6 +36,7 @@ function boardYearTag(board, year) {
 }
 
 function readBoardYearTag(value) {
+  if (typeof value !== 'string') return null;
   const match = /^([a-z.]+)'(\d{2})$/i.exec(value.trim().replace(/[’‘]/g, "'"));
   const board = match && boardsByCode.get(match[1].toLowerCase());
   if (!board) return null;
