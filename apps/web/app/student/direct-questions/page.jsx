@@ -2,9 +2,9 @@
 
 import { BookOpen, Play, RefreshCw, X } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { DirectQuestionPaper, directBoardLabel } from '../../../components/DirectQuestionPaper';
-import DirectQuestionSession from '../../../components/DirectQuestionSession';
 import ExamModeDialog from '../../../components/ExamModeDialog';
 import Pagination from '../../../components/Pagination';
 import ProtectedRoute from '../../../components/ProtectedRoute';
@@ -125,7 +125,8 @@ function PaperBrowser({ papers, year, board, title, onClose }) {
   );
 }
 
-function QuestionPaperView({ year, board, view, setView, mode, setMode, locked }) {
+function QuestionPaperView({ year, board, view, setView }) {
+  const router = useRouter();
   const [request, setRequest] = useState({ papers: null, failed: false });
   const [attempt, setAttempt] = useState(0);
   const startButton = useRef(null);
@@ -134,13 +135,13 @@ function QuestionPaperView({ year, board, view, setView, mode, setMode, locked }
   const title = `${directBoardLabel(board)} বোর্ড ${yearLabel(year)}`;
 
   useEffect(() => {
-    if (view || mode || !restoreFocus.current) return;
+    if (view || !restoreFocus.current) return;
     restoreFocus.current.current?.focus();
     restoreFocus.current = null;
-  }, [view, mode]);
+  }, [view]);
 
   useEffect(() => {
-    if (!view || request.papers || request.failed) return;
+    if (view !== 'browse' || request.papers || request.failed) return;
     const controller = new AbortController();
     const query = new URLSearchParams({ year, board });
     api(`/direct-questions/filter?${query}`, { signal: controller.signal })
@@ -154,27 +155,13 @@ function QuestionPaperView({ year, board, view, setView, mode, setMode, locked }
   }, [year, board, attempt, view, request.papers, request.failed]);
 
   const count = request.papers?.reduce((total, paper) => total + paper.questions.length, 0);
-  const loading = Boolean(view && !request.papers && !request.failed);
+  const loading = view === 'browse' && !request.papers && !request.failed;
 
   const open = (nextView) => {
     if (loading) return;
     if (request.failed) setRequest({ papers: null, failed: false });
     setView(nextView);
   };
-
-  if (mode) {
-    return (
-      <DirectQuestionSession
-        papers={request.papers}
-        mode={mode}
-        title={title}
-        onExit={() => {
-          restoreFocus.current = startButton;
-          setMode(null);
-        }}
-      />
-    );
-  }
 
   return (
     <>
@@ -191,7 +178,6 @@ function QuestionPaperView({ year, board, view, setView, mode, setMode, locked }
             aria-haspopup="dialog"
             aria-label={`প্রশ্ন দেখুন · ${title}`}
             aria-disabled={loading}
-            disabled={locked}
             onClick={() => open('browse')}
           >
             {count ? `${yearLabel(count)}টি প্রশ্ন` : 'প্রশ্ন দেখুন'}
@@ -202,9 +188,7 @@ function QuestionPaperView({ year, board, view, setView, mode, setMode, locked }
             className="btn btn-primary btn-sm"
             aria-haspopup="dialog"
             aria-label={`স্টার্ট এক্সাম · ${title}`}
-            aria-disabled={loading}
-            disabled={locked}
-            onClick={() => open('modes')}
+            onClick={() => setView('modes')}
           >
             <Play size={15} aria-hidden="true" /> স্টার্ট এক্সাম
           </button>
@@ -215,7 +199,7 @@ function QuestionPaperView({ year, board, view, setView, mode, setMode, locked }
           প্রশ্ন লোড হচ্ছে…
         </p>
       )}
-      {view && request.failed && (
+      {view === 'browse' && request.failed && (
         <LoadError
           message="প্রশ্ন লোড করা যায়নি।"
           error={request.failed}
@@ -225,7 +209,7 @@ function QuestionPaperView({ year, board, view, setView, mode, setMode, locked }
           }}
         />
       )}
-      {view && count === 0 && (
+      {view === 'browse' && count === 0 && (
         <p className="mt-2 text-sm" role="status">
           এই বছর ও বোর্ডের জন্য কোনো প্রকাশিত প্রশ্ন পাওয়া যায়নি।
         </p>
@@ -242,14 +226,17 @@ function QuestionPaperView({ year, board, view, setView, mode, setMode, locked }
           }}
         />
       )}
-      {view === 'modes' && count > 0 && (
+      {view === 'modes' && (
         <ExamModeDialog
           selection={{ label: title }}
           onClose={() => {
             restoreFocus.current = startButton;
             setView(null);
           }}
-          onChooseMode={setMode}
+          onChooseMode={(mode) => {
+            const query = new URLSearchParams({ year, board, mode });
+            router.push(`/student/direct-questions/attempt?${query}`);
+          }}
         />
       )}
     </>
@@ -261,7 +248,6 @@ function DirectQuestions() {
   const [attempt, setAttempt] = useState(0);
   const [year, setYear] = useState('');
   const [board, setBoard] = useState('');
-  const [mode, setMode] = useState(null);
   const [page, setPage] = useState(1);
   const [selection, setSelection] = useState(null);
 
@@ -317,10 +303,7 @@ function DirectQuestions() {
         <EmptyState>এখনো কোনো বোর্ড প্রশ্ন প্রকাশিত হয়নি।</EmptyState>
       ) : (
         <>
-          <fieldset
-            disabled={Boolean(mode)}
-            className="mt-7 grid min-w-0 gap-4 rounded-box border border-base-300 bg-base-100 p-4 shadow-sm sm:grid-cols-2"
-          >
+          <fieldset className="mt-7 grid min-w-0 gap-4 rounded-box border border-base-300 bg-base-100 p-4 shadow-sm sm:grid-cols-2">
             <legend className="sr-only">প্রশ্নপত্র বেছে নিন</legend>
             <label className="grid min-w-0 gap-1">
               <span className="font-medium">বোর্ড</span>
@@ -372,11 +355,8 @@ function DirectQuestions() {
                     <QuestionPaperView
                       year={paperYear}
                       board={paperBoard}
-                      locked={Boolean(mode)}
                       view={selection?.key === key ? selection.view : null}
                       setView={(view) => setSelection(view ? { key, view } : null)}
-                      mode={mode?.key === key ? mode.value : null}
-                      setMode={(value) => setMode(value ? { key, value } : null)}
                     />
                   </li>
                 );
@@ -388,7 +368,6 @@ function DirectQuestions() {
                 pageSize={entriesPerPage}
                 total={entries.length}
                 language="bn"
-                disabled={Boolean(mode)}
                 onPageChange={changePage}
               />
             )}
