@@ -44,6 +44,17 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '1mb' }));
+app.use('/api', (req, res, next) => {
+  if (
+    req.path.startsWith('/auth/') ||
+    req.cookies.accessToken ||
+    req.cookies.refreshToken ||
+    req.headers.authorization
+  ) {
+    res.set('Cache-Control', 'private, no-store');
+  }
+  next();
+});
 app.use('/api', verifyRequestOrigin);
 app.use(morgan('dev'));
 app.get('/', (_, res) => res.json({ status: 'ok' }));

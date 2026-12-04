@@ -25,6 +25,8 @@ To run a production build locally, run `npm run build` followed by `npm start` (
 
 The web app runs at `http://localhost:3000`; the API runs at `http://localhost:5000`.
 
+The web app proxies browser API requests through its own origin at `/backend-api`. Set `NEXT_PUBLIC_API_URL` on the web project to the upstream API base URL, including `/api`. Set `CLIENT_URL` on the API project to include the web origin for sign-in and other authenticated writes. After switching an existing deployment to this proxy, sign in again so the browser receives cookies for the web host.
+
 The portal opens in guest mode. Guests can practice and view a temporary result; sign-in is required for history, performance data, and staff areas. Public registration always creates a student account—teacher and moderator accounts must be provisioned separately.
 
 To load the initial HSC ICT chapters, sample question, and demo accounts, run `npm run seed -w @jayed/api` after configuring MongoDB. The seeded student (`student@example.com`), teacher (`jayed@example.com`), and moderator (`moderator@example.com`) use password `12345678` by default. Set `SEED_PASSWORD` to override it.
