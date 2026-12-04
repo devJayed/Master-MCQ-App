@@ -40,20 +40,28 @@ export default function Pagination({
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-base-content/65">
         <span aria-live="polite">
-          {bn ? `${total}টির মধ্যে ${start}–${end} দেখানো হচ্ছে` : `Showing ${start}–${end} of ${total}`}
+          {bn
+            ? `${total}টির মধ্যে ${start}–${end} দেখানো হচ্ছে`
+            : `Showing ${start}–${end} of ${total}`}
         </span>
-        <label className="flex items-center gap-2">
-          <span>{bn ? 'প্রতি পাতায়' : 'Rows per page'}</span>
-          <select
-            className="select select-bordered select-sm w-20"
-            value={pageSize}
-            onChange={(event) => onPageSizeChange(Number(event.target.value))}
-            disabled={disabled}
-            aria-label={bn ? 'প্রতি পাতায় ফলাফলের সংখ্যা' : 'Results per page'}
-          >
-            {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
-          </select>
-        </label>
+        {onPageSizeChange && (
+          <label className="flex items-center gap-2">
+            <span>{bn ? 'প্রতি পাতায়' : 'Rows per page'}</span>
+            <select
+              className="select select-bordered select-sm w-20"
+              value={pageSize}
+              onChange={(event) => onPageSizeChange(Number(event.target.value))}
+              disabled={disabled}
+              aria-label={bn ? 'প্রতি পাতায় ফলাফলের সংখ্যা' : 'Results per page'}
+            >
+              {PAGE_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
       <div className="flex items-center justify-between gap-3 sm:justify-end">
@@ -85,7 +93,13 @@ export default function Pagination({
                   {item}
                 </button>
               ) : (
-                <span key={item} className="btn btn-sm join-item pointer-events-none min-w-10 px-2" aria-hidden="true">…</span>
+                <span
+                  key={item}
+                  className="btn btn-sm join-item pointer-events-none min-w-10 px-2"
+                  aria-hidden="true"
+                >
+                  …
+                </span>
               )
             )}
           </div>

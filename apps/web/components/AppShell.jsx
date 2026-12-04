@@ -39,6 +39,7 @@ const roleConfig = {
       ['/student/dashboard', 'Dashboard', LayoutDashboard],
       ['/student/practice', 'Practice', BookOpen],
       ['/student/syllabus', 'MCQ Syllabus', BookOpen],
+      ['/student/direct-questions', 'ডিরেক্ট বোর্ড প্রশ্ন', FileQuestion],
       ['/student/create-test', 'Create Test', PlusCircle],
       ['/student/questions', 'Written Questions', BookOpen, 'লিখিত প্রশ্নব্যাংক'],
       ['/student/....', 'Written Syllabus', BookOpen],
@@ -58,6 +59,7 @@ const roleConfig = {
       ['/moderator/questions', 'Question Bank', FileQuestion],
       ['/moderator/questions/create', 'Add Question', FilePlus2],
       ['/moderator/questions/import', 'Import Questions', FileSpreadsheet],
+      ['/moderator/direct-questions/import', 'ডিরেক্ট বোর্ড প্রশ্ন ইমপোর্ট', FileSpreadsheet],
       ['/moderator/syllabus', 'Syllabus Config', BookOpen],
       ['/moderator/reports', 'Question Reports', ShieldCheck],
     ],
@@ -75,6 +77,7 @@ const roleConfig = {
       ['/teacher/questions', 'Question Bank', FileQuestion],
       ['/teacher/questions/create', 'Add Question', FilePlus2],
       ['/teacher/questions/import', 'Import Questions', FileSpreadsheet],
+      ['/teacher/direct-questions/import', 'ডিরেক্ট বোর্ড প্রশ্ন ইমপোর্ট', FileSpreadsheet],
       ['/teacher/syllabus', 'Syllabus', BookOpen],
       ['/teacher/analytics', 'Analytics', ChartNoAxesCombined],
     ],
@@ -83,6 +86,11 @@ const roleConfig = {
 };
 
 const languageSpring = { type: 'spring', stiffness: 520, damping: 34 };
+const studentAccountLinks = new Set([
+  '/student/direct-questions',
+  '/student/history',
+  '/student/performance',
+]);
 
 function LanguageToggle({ language, onToggle }) {
   const isEnglish = language === 'en';
@@ -147,7 +155,7 @@ function Navigation({ config, role, pathname, onNavigate, isGuest, language }) {
         </span>
       </Link>
       <ul className="menu gap-1 p-0">
-        {config.links.filter(([href]) => !isGuest || !['/student/history', '/student/performance'].includes(href)).map(([href, label, Icon, bnLabel]) => (
+        {config.links.filter(([href]) => !isGuest || !studentAccountLinks.has(href)).map(([href, label, Icon, bnLabel]) => (
           <li key={href}>
             <Link
               onClick={onNavigate}

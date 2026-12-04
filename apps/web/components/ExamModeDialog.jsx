@@ -14,6 +14,8 @@ const labels = {
     cancel: 'বাতিল',
     back: 'পেছনে যান',
     hint: 'নিজের গতিতে অনুশীলন করুন এবং প্রতি প্রশ্নের উত্তর ও ব্যাখ্যা দেখুন।',
+    directHint:
+      'অনুশীলনে সঙ্গে সঙ্গে উত্তর ও ব্যাখ্যা দেখুন। পরীক্ষায় প্রশ্নপ্রতি ৬০ সেকেন্ড বরাদ্দ থাকে, আর ফলাফল দেখা যায় শেষে।',
     customHint:
       'পরীক্ষা মোডে আপনার ফিল্টার ও সময়সীমা প্রযোজ্য। অনুশীলন মোডে নির্বাচিত সাবটপিকের প্রশ্ন থাকবে।',
     pick: 'অনুশীলনের জন্য একটি সাবটপিক বেছে নিন।',
@@ -34,6 +36,8 @@ const labels = {
     cancel: 'Cancel',
     back: 'Back',
     hint: 'Learn at your own pace with feedback after each question.',
+    directHint:
+      'Practice gives immediate feedback. Exam Mode allows 60 seconds per question in total and shows results at the end.',
     customHint:
       'Exam Mode uses your filters and time limit. Practice Mode uses the selected subtopic’s questions.',
     pick: 'Choose a subtopic for practice.',
@@ -188,7 +192,7 @@ function PracticeScope({ selection, tree, copy, language, onClose }) {
   );
 }
 
-export default function ExamModeDialog({ selection, tree, onClose }) {
+export default function ExamModeDialog({ selection, tree, onClose, onChooseMode }) {
   const { language } = useLanguage();
   const copy = labels[language];
   const dialogRef = useRef(null);
@@ -209,6 +213,10 @@ export default function ExamModeDialog({ selection, tree, onClose }) {
   const close = () => {
     setPickingScope(false);
     onClose();
+  };
+  const chooseMode = (mode) => {
+    close();
+    onChooseMode(mode);
   };
 
   return (
@@ -238,13 +246,23 @@ export default function ExamModeDialog({ selection, tree, onClose }) {
           </>
         ) : (
           <>
-            <p className="mt-2 text-sm">{selection?.customExam ? copy.customHint : copy.hint}</p>
+            <p className="mt-2 text-sm">
+              {onChooseMode ? copy.directHint : selection?.customExam ? copy.customHint : copy.hint}
+            </p>
             {selection && (
               <div className="modal-action flex-wrap">
                 <button type="button" autoFocus className="btn btn-ghost" onClick={close}>
                   {copy.cancel}
                 </button>
-                {selection.subtopicId ? (
+                {onChooseMode ? (
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-primary"
+                    onClick={() => chooseMode('practice')}
+                  >
+                    <BookOpen size={16} aria-hidden="true" /> {copy.practice}
+                  </button>
+                ) : selection.subtopicId ? (
                   <Link
                     className="btn btn-outline btn-primary"
                     href={practiceHref(selection.subtopicId)}
@@ -261,9 +279,19 @@ export default function ExamModeDialog({ selection, tree, onClose }) {
                     <BookOpen size={16} aria-hidden="true" /> {copy.practice}
                   </button>
                 )}
-                <Link className="btn btn-primary" href={selection.examHref} onClick={close}>
-                  <Play size={16} aria-hidden="true" /> {copy.exam}
-                </Link>
+                {onChooseMode ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => chooseMode('exam')}
+                  >
+                    <Play size={16} aria-hidden="true" /> {copy.exam}
+                  </button>
+                ) : (
+                  <Link className="btn btn-primary" href={selection.examHref} onClick={close}>
+                    <Play size={16} aria-hidden="true" /> {copy.exam}
+                  </Link>
+                )}
               </div>
             )}
           </>

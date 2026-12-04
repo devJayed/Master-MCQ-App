@@ -31,6 +31,16 @@ To load the initial HSC ICT chapters, sample question, and demo accounts, run `n
 
 Question-editor English generation is configured to use the MyMemory translation API by default. It needs no key for basic use; configure `TRANSLATION_PROVIDER` and `TRANSLATION_API_URL` for a different or self-hosted provider.
 
+## Direct board questions
+
+Signed-in students can open **ডিরেক্ট বোর্ড প্রশ্ন**, choose a year and board, and reveal the answer and explanation for each published MCQ. The filter includes questions from the selected paper and published questions tagged with the selected board and year. Questions from other papers retain their source paper and original question numbers. Teachers and moderators can open **ডিরেক্ট বোর্ড প্রশ্ন ইমপোর্ট**, download the Excel (.xlsx) template, upload a completed workbook, and import from the preview.
+
+Each workbook contains one paper in a single **Questions** worksheet. The first tag in the first question row identifies the paper, for example `DB'25` for Dhaka Board 2025. Enter the original question number, Bangla question, four options, correct option (A–D), and Bangla explanation on each row. For a shared stimulus, use the same **Stimulus ID** on each relevant row and fill **Stimulus BN** or **Stimulus Rich BN** on one of those rows. Use the plain Bangla column or its corresponding rich-content column for each field. For an image block, use an HTTP(S) image URL or attach the image and put its exact filename in `url`.
+
+The **Tags** column accepts comma-separated board references such as `RB'25, Ctg.B'23`. Tags use the last two digits of years from 2000 through 2099. Each question automatically includes the source paper's board and year. Use `published` in **Status** for questions students should see. Empty status cells and previously imported questions default to published. The `draft` and `archived` statuses keep questions out of student results.
+
+The API stores each paper as one document in `direct_questions` on the configured MongoDB database. A unique index enforces one paper per year and board. Preview validates the paper before publication. Image attachments use the existing Cloudinary upload during preview.
+
 ## Question images
 
 Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in the API environment (locally in `apps/api/.env`, and separately in API hosting settings). Keep these values server-side and rotate any secret exposed in chat or source control. No unsigned upload preset is required.

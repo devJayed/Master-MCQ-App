@@ -63,6 +63,7 @@ app.use('/api/topics', require('./routes/topic.routes'));
 app.use('/api/subtopics', require('./routes/subtopic.routes'));
 app.use('/api/syllabus', require('./routes/syllabus.routes'));
 app.use('/api/questions', require('./routes/question.routes'));
+app.use('/api/direct-questions', require('./routes/directQuestion.routes'));
 app.use('/api/attempts', require('./routes/attempt.routes'));
 app.use('/api/practice', require('./routes/practice.routes'));
 app.use('/api/reports', require('./routes/report.routes'));
