@@ -84,7 +84,7 @@ function readDirectQuestionWorkbook(buffer, imageMap = {}) {
       metadata = readBoardYearTag(tags.split(',')[0]);
       if (!metadata) {
         throw new Error(
-          "The first question row must start its Tags cell with the paper tag, such as DB'25."
+          "The first question row must start its Tags cell with the paper tag, such as DB'25 or All'26."
         );
       }
     }

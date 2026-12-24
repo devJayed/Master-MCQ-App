@@ -5,10 +5,12 @@ import { API_URL, api } from '../lib/api';
 import { readImportResponse } from '../lib/import-response.mjs';
 import { uploadImportImages } from '../lib/question-images.mjs';
 import { DirectQuestionPaper } from './DirectQuestionPaper';
+import WrittenCqExcelImport from './WrittenCqExcelImport';
+import WrittenQuestionImport from './WrittenQuestionImport';
 
 const importPath = '/direct-questions/import';
 
-export default function DirectQuestionImport() {
+function McqQuestionImport() {
   const [file, setFile] = useState(null);
   const [images, setImages] = useState([]);
   const [preview, setPreview] = useState(null);
@@ -91,12 +93,7 @@ export default function DirectQuestionImport() {
   }
 
   return (
-    <main lang="bn" className="mx-auto max-w-5xl p-5 md:p-10">
-      <h1 className="font-display text-3xl font-bold">ডিরেক্ট বোর্ড প্রশ্ন ইমপোর্ট</h1>
-      <p className="mt-2 text-base-content/70">
-        প্রতি বছর ও বোর্ডের জন্য একটি করে প্রশ্নপত্র ইমপোর্ট করুন।
-      </p>
-
+    <>
       <form
         ref={formRef}
         className="mt-6 space-y-4 rounded-box border border-base-300 bg-base-100 p-4 md:p-6"
@@ -115,8 +112,8 @@ export default function DirectQuestionImport() {
         </button>
         <p className="text-sm text-base-content/70">
           একটি Questions শিটে প্রতি সারিতে একটি প্রশ্ন দিন। প্রথম প্রশ্নের Tags সেলে প্রশ্নপত্রের
-          ট্যাগটি আগে দিন, যেমন DB'25 (ঢাকা বোর্ড, ২০২৫)। সঠিক অপশন (A–D), ব্যাখ্যা ও Status একই
-          শিটে থাকবে।
+          ট্যাগটি আগে দিন, যেমন DB'25 (ঢাকা বোর্ড, ২০২৫) বা All'26 (সকল বোর্ড, ২০২৬)। সঠিক অপশন
+          (A–D), ব্যাখ্যা ও Status একই শিটে থাকবে।
         </p>
         <p className="text-sm text-base-content/70">
           একই উদ্দীপকের প্রশ্নগুলোতে একই Stimulus ID দিন। উদ্দীপকের লেখা বা Rich Content ওই ID-এর
@@ -196,6 +193,45 @@ export default function DirectQuestionImport() {
           </button>
         </section>
       )}
+    </>
+  );
+}
+
+export default function DirectQuestionImport() {
+  const [type, setType] = useState('mcq');
+
+  return (
+    <main lang="bn" className="mx-auto max-w-5xl p-5 md:p-10">
+      <h1 className="font-display text-3xl font-bold">ডিরেক্ট বোর্ড প্রশ্ন ইমপোর্ট</h1>
+      <p className="mt-2 text-base-content/70">
+        প্রতি বছর ও বোর্ডের জন্য একটি করে প্রশ্নপত্র ইমপোর্ট করুন।
+      </p>
+      <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="প্রশ্নের ধরন">
+        {[
+          ['mcq', 'এমসিকিউ (Excel)'],
+          ['written-excel', 'সৃজনশীল প্রশ্ন (Excel)'],
+          ['written', 'লিখিত প্রশ্ন (ছবি)'],
+        ].map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            className={`btn btn-sm ${type === value ? 'btn-primary' : 'btn-outline'}`}
+            aria-pressed={type === value}
+            onClick={() => setType(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div hidden={type !== 'mcq'}>
+        <McqQuestionImport />
+      </div>
+      <div hidden={type !== 'written-excel'}>
+        <WrittenCqExcelImport />
+      </div>
+      <div hidden={type !== 'written'}>
+        <WrittenQuestionImport />
+      </div>
     </main>
   );
 }

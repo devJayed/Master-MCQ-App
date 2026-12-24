@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const { v2: cloudinary } = require('cloudinary');
 const { configureCloudinary, removeImage } = require('./cloudinaryImage.service');
 
-async function uploadQuestionImage(buffer) {
+async function uploadQuestionImage(buffer, { includeDimensions = false } = {}) {
   configureCloudinary();
   const publicId = `mcq-master/question-images/${crypto.randomUUID()}`;
   try {
@@ -23,7 +23,12 @@ async function uploadQuestionImage(buffer) {
     });
     if (result?.public_id !== publicId || !isQuestionImageUrl(result?.secure_url))
       throw new Error('Invalid upload result');
-    return { url: result.secure_url, publicId };
+    const image = { url: result.secure_url, publicId };
+    if (!includeDimensions) return image;
+    const { width, height } = result;
+    if (![width, height].every((value) => Number.isSafeInteger(value) && value > 0))
+      throw new Error('Invalid image dimensions');
+    return { ...image, width, height };
   } catch (error) {
     if (error?.http_code === 401) {
       throw Object.assign(

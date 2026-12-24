@@ -3,6 +3,7 @@
 import { RichContent, Stimulus } from './RichContent';
 
 const boardLabels = {
+  all: 'সকল বোর্ড',
   dhaka: 'ঢাকা',
   chattogram: 'চট্টগ্রাম',
   cumilla: 'কুমিল্লা',
@@ -18,6 +19,8 @@ const optionLabels = ['ক', 'খ', 'গ', 'ঘ'];
 const statusLabels = { published: 'প্রকাশিত', draft: 'খসড়া', archived: 'আর্কাইভ করা' };
 
 export const directBoardLabel = (board) => boardLabels[board] ?? board;
+export const directBoardTitle = (board) =>
+  board === 'all' ? directBoardLabel(board) : `${directBoardLabel(board)} বোর্ড`;
 
 const banglaBlocks = (value) => ({
   bn: Array.isArray(value) ? value : [{ type: 'text', text: value }],
@@ -94,7 +97,7 @@ export function DirectQuestionPaper({
     <section className="space-y-4" lang="bn" aria-label="বোর্ড প্রশ্নপত্র">
       <h2 className="font-display text-2xl font-bold">
         {headingPrefix && `${headingPrefix} · `}
-        {directBoardLabel(paper.board)} বোর্ড ·{' '}
+        {directBoardTitle(paper.board)} ·{' '}
         {paper.year.toLocaleString('bn-BD', { useGrouping: false })}
       </h2>
       {groups.map(({ stimulusId, questions }) => (

@@ -8,6 +8,10 @@ const apiOrigin = (
 const apiProxyPath = '/backend-api/:path*';
 
 export default {
+  experimental: {
+    // Question-paper reconstruction and source comparison share a 120-second API deadline.
+    proxyTimeout: 125000,
+  },
   async rewrites() {
     return [{ source: apiProxyPath, destination: `${apiOrigin}/:path*` }];
   },

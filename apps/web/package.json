@@ -14,9 +14,11 @@
     "katex": "^0.18.4",
     "lucide-react": "^0.468.0",
     "next": "^15.4.6",
+    "pdfjs-dist": "^4.10.38",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-katex": "^3.1.0",
+    "sanitize-html": "^2.18.2",
     "tailwindcss": "^4.1.12"
   }
 }

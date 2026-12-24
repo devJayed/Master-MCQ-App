@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { directBoardLabel } from '../../../../components/DirectQuestionPaper';
+import { directBoardTitle } from '../../../../components/DirectQuestionPaper';
 import DirectQuestionSession from '../../../../components/DirectQuestionSession';
 import ProtectedRoute from '../../../../components/ProtectedRoute';
 import { api } from '../../../../lib/api';
@@ -74,7 +74,7 @@ function Attempt({ year, board, mode }) {
     <DirectQuestionSession
       papers={papers}
       mode={mode}
-      title={`${directBoardLabel(board)} বোর্ড ${yearLabel}`}
+      title={`${directBoardTitle(board)} ${yearLabel}`}
       onExit={() => router.replace(catalogPath)}
     />
   );

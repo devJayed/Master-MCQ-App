@@ -1,0 +1,171 @@
+.paper {
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+}
+
+.paper :is(p, pre, figure, table, section) {
+  margin-block: 0.65rem;
+}
+
+.paper :is(h1, h2, h3, h4) {
+  font-weight: 700;
+}
+
+.paper :is(ol, ul) {
+  padding-inline-start: 1.6em;
+}
+
+.paper ol {
+  list-style: decimal;
+}
+
+.paper ul {
+  list-style: disc;
+}
+
+.paper table {
+  border-collapse: collapse;
+  max-width: 100%;
+}
+
+.paper :is(th, td) {
+  border: 1px solid currentColor;
+  padding: 0.3em 0.5em;
+}
+
+.paper :is(th, td)[data-border]:not([data-border~='top']) {
+  border-top: 0;
+}
+
+.paper :is(th, td)[data-border]:not([data-border~='right']) {
+  border-right: 0;
+}
+
+.paper :is(th, td)[data-border]:not([data-border~='bottom']) {
+  border-bottom: 0;
+}
+
+.paper :is(th, td)[data-border]:not([data-border~='left']) {
+  border-left: 0;
+}
+
+.paper svg:not([data-latex] svg) {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+.paper pre {
+  white-space: pre-wrap;
+}
+
+.paper pre:has(> code[data-language]) {
+  overflow-x: auto;
+  overflow-wrap: normal;
+  white-space: pre;
+  padding: 0.6rem 0.8rem;
+  background-color: var(--color-base-200);
+  color: var(--color-base-content);
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.35rem;
+}
+
+.paper img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.paper [data-cq-layout='row'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6rem 0.85rem;
+  margin-block: 0.5rem;
+}
+
+.paper [data-cq-layout='row'] > :is(figure, table) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0;
+}
+
+.paper :is([data-cq-part='0'], [data-cq-layout='row']) :is(table, figcaption) {
+  font-size: 0.875rem;
+}
+
+.paper :is([data-cq-part='0'], [data-cq-layout='row']) :is(th, td) {
+  padding: 0.15em 0.35em;
+}
+
+.paper [data-cq-layout='row'] :is(figcaption, caption) {
+  text-align: center;
+}
+
+.paper [data-cq-layout='row'] caption {
+  caption-side: bottom;
+}
+
+.paper :is([data-cq-part='0'], [data-cq-layout='row']) img {
+  max-inline-size: min(100%, 13rem);
+  max-block-size: 11rem;
+  inline-size: auto;
+  block-size: auto;
+}
+
+.paper :is([data-cq-part='0'], [data-cq-layout='row']) svg:not([data-latex] svg) {
+  max-inline-size: min(100%, 12rem);
+  max-block-size: 11rem;
+  margin-inline: 0;
+}
+
+.paper [data-cq-layout='row'] > figure:has(> :is(img, svg)),
+.paper [data-cq-layout='row'] > img,
+.paper [data-cq-layout='row'] > svg:not([data-latex] svg) {
+  max-inline-size: min(100%, 9rem);
+}
+
+.paper [data-cq-part='0'] > :is(figure, table):has(+ :is(figure, table)),
+.paper [data-cq-part='0'] > :is(figure, table) + :is(figure, table) {
+  display: inline-block;
+  vertical-align: top;
+  margin-inline-end: 0.75rem;
+}
+
+.paper [data-cq-part='0'] > table:has(+ :is(figure, table)),
+.paper [data-cq-part='0'] > :is(figure, table) + table {
+  display: inline-table;
+}
+
+.paper > header:has(+ section[data-cq-number]) {
+  text-align: center;
+  column-span: all;
+  margin-block-end: 1rem;
+  border-block-end: 1px solid currentColor;
+}
+
+.paper > section[data-cq-number] {
+  break-inside: avoid;
+  padding-block: 0.3rem;
+}
+
+.paper [data-cq-part]:has(> [data-cq-marks]) {
+  position: relative;
+  padding-inline-end: 1.7em;
+}
+
+.paper [data-cq-part] > [data-cq-marks] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+
+@media (min-width: 900px) {
+  .paper:has(> header + section[data-cq-number]) {
+    columns: 2;
+    column-gap: 2rem;
+    column-rule: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  }
+}

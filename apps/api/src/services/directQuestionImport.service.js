@@ -1,7 +1,9 @@
 const { parseRichBlocks } = require('./questionImport.service');
 const { hasMeaningfulBlock } = require('../utils/richContent');
+const { getBoardShortName } = require('./boardTag.service');
 
 const boardAliases = {
+  all: ['all', 'all boards', 'সকল'],
   dhaka: ['dhaka', 'ঢাকা'],
   chattogram: ['chattogram', 'chittagong', 'চট্টগ্রাম'],
   cumilla: ['cumilla', 'comilla', 'কুমিল্লা'],
@@ -15,6 +17,7 @@ const boardAliases = {
 };
 
 const boardCodes = {
+  all: getBoardShortName('all'),
   dhaka: 'DB',
   chattogram: 'Ctg.B',
   rajshahi: 'RB',
@@ -29,6 +32,7 @@ const boardCodes = {
 const boardsByCode = new Map(
   Object.entries(boardCodes).map(([board, code]) => [code.toLowerCase(), board])
 );
+boardsByCode.set('all', 'all');
 const directQuestionStatuses = ['draft', 'published', 'archived'];
 
 function boardYearTag(board, year) {
@@ -37,7 +41,7 @@ function boardYearTag(board, year) {
 
 function readBoardYearTag(value) {
   if (typeof value !== 'string') return null;
-  const match = /^([a-z.]+)'(\d{2})$/i.exec(value.trim().replace(/[’‘]/g, "'"));
+  const match = /^([a-z.]+|all b)'(\d{2})$/i.exec(value.trim().replace(/[’‘]/g, "'"));
   const board = match && boardsByCode.get(match[1].toLowerCase());
   if (!board) return null;
   const year = 2000 + Number(match[2]);

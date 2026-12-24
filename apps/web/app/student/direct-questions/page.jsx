@@ -1,18 +1,29 @@
 'use client';
 
 import { BookOpen, Play, RefreshCw, X } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { DirectQuestionPaper, directBoardLabel } from '../../../components/DirectQuestionPaper';
+import {
+  DirectQuestionPaper,
+  directBoardLabel,
+  directBoardTitle,
+} from '../../../components/DirectQuestionPaper';
 import ExamModeDialog from '../../../components/ExamModeDialog';
 import Pagination from '../../../components/Pagination';
 import ProtectedRoute from '../../../components/ProtectedRoute';
+import WrittenQuestionPaper, {
+  RichWrittenPaper,
+  TranscribedQuestionPaper,
+} from '../../../components/WrittenQuestionPaper';
 import { api } from '../../../lib/api';
+import { writtenQuestionPapers } from '../../../lib/writtenQuestionPapers';
 
 const entriesPerPage = 10;
 const yearLabel = (year) => year.toLocaleString('bn-BD', { useGrouping: false });
 const boardOrder = [
+  'all',
   'dhaka',
   'mymensingh',
   'rajshahi',
@@ -75,7 +86,7 @@ function EmptyState({ children }) {
   );
 }
 
-function PaperBrowser({ papers, year, board, title, onClose }) {
+function PaperBrowser({ title, onClose, children }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -109,17 +120,7 @@ function PaperBrowser({ papers, year, board, title, onClose }) {
             <X size={20} aria-hidden="true" />
           </button>
         </header>
-        <div className="space-y-8 p-4 sm:p-5">
-          {papers.map((paper) => (
-            <DirectQuestionPaper
-              key={paper._id}
-              paper={paper}
-              headingPrefix={
-                paper.board !== board || String(paper.year) !== year ? 'উৎস প্রশ্নপত্র' : undefined
-              }
-            />
-          ))}
-        </div>
+        <div className="space-y-8 p-4 sm:p-5">{children}</div>
       </div>
     </dialog>
   );
@@ -132,7 +133,7 @@ function QuestionPaperView({ year, board, view, setView }) {
   const startButton = useRef(null);
   const browseButton = useRef(null);
   const restoreFocus = useRef(null);
-  const title = `${directBoardLabel(board)} বোর্ড ${yearLabel(year)}`;
+  const title = `${directBoardTitle(board)} ${yearLabel(year)}`;
 
   useEffect(() => {
     if (view || !restoreFocus.current) return;
@@ -216,15 +217,24 @@ function QuestionPaperView({ year, board, view, setView }) {
       )}
       {view === 'browse' && count > 0 && (
         <PaperBrowser
-          papers={request.papers}
-          year={String(year)}
-          board={board}
           title={title}
           onClose={() => {
             restoreFocus.current = browseButton;
             setView(null);
           }}
-        />
+        >
+          {request.papers.map((paper) => (
+            <DirectQuestionPaper
+              key={paper._id}
+              paper={paper}
+              headingPrefix={
+                paper.board !== board || String(paper.year) !== String(year)
+                  ? 'উৎস প্রশ্নপত্র'
+                  : undefined
+              }
+            />
+          ))}
+        </PaperBrowser>
       )}
       {view === 'modes' && (
         <ExamModeDialog
@@ -243,15 +253,141 @@ function QuestionPaperView({ year, board, view, setView }) {
   );
 }
 
+function WrittenPaperView({ paper, open, setOpen }) {
+  const buttonRef = useRef(null);
+  const restoreFocus = useRef(false);
+  const readablePaper = useRef(null);
+  const [copyFeedback, setCopyFeedback] = useState('');
+  const hasReadableText = Boolean(paper.transcript || paper.questions);
+  const title =
+    paper.board === 'all'
+      ? `All'${paper.year}`
+      : `${directBoardTitle(paper.board)} ${yearLabel(paper.year)}`;
+
+  useEffect(() => {
+    if (open || !restoreFocus.current) return;
+    buttonRef.current?.focus();
+    restoreFocus.current = false;
+  }, [open]);
+
+  const copyPaper = async () => {
+    try {
+      await navigator.clipboard.writeText(paper.transcript || readablePaper.current.innerText);
+      setCopyFeedback('প্রশ্নপত্র কপি হয়েছে।');
+    } catch {
+      setCopyFeedback('কপি করা যায়নি। লেখাটি নির্বাচন করে কপি করুন।');
+    }
+  };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+          <BookOpen size={19} aria-hidden="true" />
+        </span>
+        <h2 className="min-w-0 flex-1 font-display text-lg font-bold">{title}</h2>
+        <div className="flex w-full justify-end sm:w-auto">
+          <button
+            ref={buttonRef}
+            type="button"
+            className="btn btn-outline btn-primary btn-sm"
+            aria-haspopup="dialog"
+            aria-label={`প্রশ্ন দেখুন · ${title}`}
+            onClick={() => {
+              setCopyFeedback('');
+              setOpen(true);
+            }}
+          >
+            প্রশ্ন দেখুন
+          </button>
+        </div>
+      </div>
+      {open && (
+        <PaperBrowser
+          title={title}
+          onClose={() => {
+            restoreFocus.current = true;
+            setOpen(false);
+          }}
+        >
+          {hasReadableText && (
+            <>
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="button" className="btn btn-outline btn-sm" onClick={copyPaper}>
+                  {paper.format === 'html' ? 'HTML কপি করুন' : 'প্রশ্নপত্র কপি করুন'}
+                </button>
+                <span role="status" className="text-sm">
+                  {copyFeedback}
+                </span>
+              </div>
+              <div ref={readablePaper} className="select-text">
+                {paper.format === 'html' && paper.transcript ? (
+                  <RichWrittenPaper transcript={paper.transcript} />
+                ) : paper.transcript ? (
+                  <TranscribedQuestionPaper transcript={paper.transcript} />
+                ) : (
+                  <WrittenQuestionPaper paper={paper} />
+                )}
+              </div>
+            </>
+          )}
+          {paper.pages?.length > 0 && (
+            <details
+              open={!hasReadableText}
+              className="rounded-box border border-base-300 p-3 sm:p-4"
+            >
+              <summary className="cursor-pointer font-medium">মূল প্রশ্নপত্রের ছবি</summary>
+              <ol className="mt-4 space-y-5">
+                {paper.pages.map(({ url, width, height }, index) => {
+                  const label = `পৃষ্ঠা ${yearLabel(index + 1)}`;
+                  return (
+                    <li
+                      key={url}
+                      className="rounded-box border border-base-300 bg-base-100 p-2 sm:p-4"
+                    >
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block"
+                        aria-label={`${label} বড় করে নতুন ট্যাবে দেখুন`}
+                      >
+                        <Image
+                          src={url}
+                          width={width}
+                          height={height}
+                          alt={`${title} লিখিত প্রশ্নপত্র, ${label}`}
+                          className="mx-auto h-auto max-w-full bg-white"
+                          unoptimized
+                        />
+                      </a>
+                      <p className="mt-2 text-center text-sm text-base-content/70">{label}</p>
+                    </li>
+                  );
+                })}
+              </ol>
+            </details>
+          )}
+        </PaperBrowser>
+      )}
+    </>
+  );
+}
+
 function DirectQuestions() {
+  const [type, setType] = useState('mcq');
+  const written = type === 'written';
   const [catalog, setCatalog] = useState({ filters: null, failed: false });
+  const [writtenCatalog, setWrittenCatalog] = useState({ papers: null, failed: false });
   const [attempt, setAttempt] = useState(0);
+  const [writtenAttempt, setWrittenAttempt] = useState(0);
   const [year, setYear] = useState('');
   const [board, setBoard] = useState('');
   const [page, setPage] = useState(1);
   const [selection, setSelection] = useState(null);
 
   useEffect(() => {
+    if (written) return;
     const controller = new AbortController();
     api('/direct-questions', { signal: controller.signal })
       .then(({ filters }) => {
@@ -261,9 +397,24 @@ function DirectQuestions() {
         if (!controller.signal.aborted) setCatalog({ filters: null, failed: error });
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, written]);
 
-  const filters = catalog.filters ?? [];
+  useEffect(() => {
+    if (!written) return;
+    const controller = new AbortController();
+    api('/direct-questions/written', { signal: controller.signal })
+      .then(({ papers }) => {
+        if (!controller.signal.aborted) setWrittenCatalog({ papers, failed: false });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setWrittenCatalog({ papers: null, failed: error });
+      });
+    return () => controller.abort();
+  }, [written, writtenAttempt]);
+
+  const filters = written
+    ? [...writtenQuestionPapers, ...(writtenCatalog.papers ?? [])]
+    : (catalog.filters ?? []);
   const boards = [...new Set(filters.map((filter) => filter.board))].sort(compareBoards);
   const boardEntries = filters.filter((entry) => !board || entry.board === board);
   const years = [...new Set(boardEntries.map((entry) => entry.year))].sort((a, b) => b - a);
@@ -285,10 +436,47 @@ function DirectQuestions() {
         </p>
         <h1 className="mt-2 font-display text-4xl font-bold">ডিরেক্ট বোর্ড প্রশ্ন</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-base-content/70">
-          বোর্ড ও বছর দিয়ে প্রশ্নপত্র খুঁজুন। প্রশ্ন দেখুন অথবা অনুশীলন বা পরীক্ষা শুরু করুন।
+          {written
+            ? 'বোর্ড ও বছর দিয়ে লিখিত প্রশ্নপত্র খুঁজুন।'
+            : 'বোর্ড ও বছর দিয়ে প্রশ্নপত্র খুঁজুন। প্রশ্ন দেখুন অথবা অনুশীলন বা পরীক্ষা শুরু করুন।'}
         </p>
       </header>
-      {catalog.failed ? (
+      <div className="join mt-5" role="group" aria-label="প্রশ্নের ধরন">
+        {[
+          ['mcq', 'এমসিকিউ'],
+          ['written', 'লিখিত প্রশ্ন'],
+        ].map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            className={`btn join-item ${type === value ? 'btn-primary' : 'btn-outline'}`}
+            aria-pressed={type === value}
+            onClick={() => {
+              if (type === value) return;
+              setType(value);
+              setBoard('');
+              setYear('');
+              changePage(1);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {written && writtenCatalog.failed && (
+        <LoadError
+          message="ছবি থেকে যোগ করা লিখিত প্রশ্নপত্রের তালিকা লোড করা যায়নি।"
+          error={writtenCatalog.failed}
+          retry={() => {
+            setWrittenCatalog({ papers: null, failed: false });
+            setWrittenAttempt((count) => count + 1);
+          }}
+        />
+      )}
+      {written && !writtenCatalog.papers && !writtenCatalog.failed && (
+        <Loading label="লিখিত প্রশ্নপত্রের তালিকা লোড হচ্ছে…" />
+      )}
+      {!written && catalog.failed ? (
         <LoadError
           message="প্রশ্নপত্রের তালিকা লোড করা যায়নি।"
           error={catalog.failed}
@@ -297,7 +485,7 @@ function DirectQuestions() {
             setAttempt((count) => count + 1);
           }}
         />
-      ) : !catalog.filters ? (
+      ) : !written && !catalog.filters ? (
         <Loading label="প্রশ্নপত্রের তালিকা লোড হচ্ছে…" />
       ) : filters.length === 0 ? (
         <EmptyState>এখনো কোনো বোর্ড প্রশ্ন প্রকাশিত হয়নি।</EmptyState>
@@ -316,7 +504,7 @@ function DirectQuestions() {
                   changePage(1);
                 }}
               >
-                <option value="">সব বোর্ড</option>
+                <option value="">যেকোনো বোর্ড</option>
                 {boards.map((value) => (
                   <option key={value} value={value}>
                     {directBoardLabel(value)}
@@ -348,16 +536,25 @@ function DirectQuestions() {
             aria-label="বোর্ড প্রশ্নপত্র"
           >
             <ul className="divide-y divide-base-300">
-              {visibleEntries.map(({ year: paperYear, board: paperBoard }) => {
+              {visibleEntries.map((paper) => {
+                const { year: paperYear, board: paperBoard } = paper;
                 const key = `${paperYear}-${paperBoard}`;
                 return (
                   <li key={key} className="p-4">
-                    <QuestionPaperView
-                      year={paperYear}
-                      board={paperBoard}
-                      view={selection?.key === key ? selection.view : null}
-                      setView={(view) => setSelection(view ? { key, view } : null)}
-                    />
+                    {written ? (
+                      <WrittenPaperView
+                        paper={paper}
+                        open={selection?.key === key}
+                        setOpen={(open) => setSelection(open ? { key } : null)}
+                      />
+                    ) : (
+                      <QuestionPaperView
+                        year={paperYear}
+                        board={paperBoard}
+                        view={selection?.key === key ? selection.view : null}
+                        setView={(view) => setSelection(view ? { key, view } : null)}
+                      />
+                    )}
                   </li>
                 );
               })}
