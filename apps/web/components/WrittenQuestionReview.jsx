@@ -71,8 +71,8 @@ export function TranscriptEditor({ transcript, setTranscript, disabled, rich }) 
   );
 }
 
-export function PublishedPaperEditor({ paper, manage = false, onChange }) {
-  const [editing, setEditing] = useState(false);
+export function PublishedPaperEditor({ paper, manage = false, onChange, startEditing = false }) {
+  const [editing, setEditing] = useState(startEditing);
   const [transcript, setTranscript] = useState(paper.transcript ?? '');
   const [draft, setDraft] = useState(paper.transcript ?? '');
   const [format, setFormat] = useState(paper.format);
@@ -174,8 +174,9 @@ export function PublishedPaperEditor({ paper, manage = false, onChange }) {
   return (
     <details
       className="rounded-box border border-base-300 p-3"
+      open={editing}
       onToggle={(event) => {
-        if (event.currentTarget.open) setEditing(true);
+        setEditing(event.currentTarget.open);
       }}
     >
       <summary className="cursor-pointer font-medium">

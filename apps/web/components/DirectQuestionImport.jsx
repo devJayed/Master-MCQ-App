@@ -6,7 +6,6 @@ import { readImportResponse } from '../lib/import-response.mjs';
 import { uploadImportImages } from '../lib/question-images.mjs';
 import { DirectQuestionPaper } from './DirectQuestionPaper';
 import WrittenCqExcelImport from './WrittenCqExcelImport';
-import WrittenQuestionImport from './WrittenQuestionImport';
 
 const importPath = '/direct-questions/import';
 
@@ -210,7 +209,6 @@ export default function DirectQuestionImport() {
         {[
           ['mcq', 'এমসিকিউ (Excel)'],
           ['written-excel', 'সৃজনশীল প্রশ্ন (Excel)'],
-          ['written', 'লিখিত প্রশ্ন (ছবি)'],
         ].map(([value, label]) => (
           <button
             key={value}
@@ -228,9 +226,6 @@ export default function DirectQuestionImport() {
       </div>
       <div hidden={type !== 'written-excel'}>
         <WrittenCqExcelImport />
-      </div>
-      <div hidden={type !== 'written'}>
-        <WrittenQuestionImport />
       </div>
     </main>
   );
